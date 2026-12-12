@@ -5,11 +5,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q rubi-projeto.zip
+      - name: Achar projeto
+        run: |
+          Z=$(find . -name "*.zip" | head -1)
+          echo "Zip: $Z"
+          unzip -qo "$Z" -d /tmp/proj
+          D=$(dirname "$(find /tmp/proj -name settings.gradle.kts | head -1)")
+          echo "APPDIR=$D" >> $GITHUB_ENV
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: 8.5 }
-      - run: cd rubi && gradle assembleDebug --no-daemon
+      - run: cd "$APPDIR" && gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
-        with: { name: Rubi-APK, path: rubi/app/build/outputs/apk/debug/app-debug.apk }
+        with:
+          name: Rubi-APK
+          path: ${{ env.APPDIR }}/app/build/outputs/apk/debug/app-debug.apk
